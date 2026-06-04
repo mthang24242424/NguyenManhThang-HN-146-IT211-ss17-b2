@@ -1,0 +1,32 @@
+Phan 1 - Phan tich logic JwtAuthenticationFilter
+
+Loi xay ra vi JwtAuthenticationFilter goi:
+
+tokenProvider.validateToken(jwt, null)
+
+Trong khi do, theo JwtTokenProvider mau cua bai hoc, phuong thuc validateToken can nhan vao ca JWT va doi tuong UserDetails. UserDetails duoc dung de so sanh username trong token voi username cua nguoi dung that su trong he thong.
+
+Quy trinh dung phai la:
+
+1. Lay JWT tu header Authorization.
+2. Doc username tu JWT bang tokenProvider.getUsernameFromJWT(jwt).
+3. Dung username de load UserDetails tu UserDetailsService.
+4. Goi tokenProvider.validateToken(jwt, userDetails).
+5. Neu token hop le, tao UsernamePasswordAuthenticationToken.
+6. Dua Authentication vao SecurityContextHolder.
+
+Trong ma nguon loi, filter truyen null vao validateToken. Neu JwtTokenProvider duoc viet dung nhu tai lieu goc, validateToken se can kiem tra:
+
+username.equals(userDetails.getUsername())
+
+Khi userDetails la null, phuong thuc khong the lay userDetails.getUsername(). Ket qua co the la NullPointerException hoac validateToken tra ve false. Vi dieu kien validateToken khong dat, doan code load UserDetails va thiet lap Authentication se khong duoc thuc hien dung cach.
+
+Ngoai ra, ma nguon loi chi load UserDetails nhung chua tao UsernamePasswordAuthenticationToken va chua dua authentication vao SecurityContextHolder. Vi vay Spring Security van xem request la chua duoc xac thuc. Khi nguoi dung goi cac API quan ly hang ton kho, he thong tra ve 403 Forbidden hoac khong nhan dien duoc thong tin xac thuc tu JWT.
+
+Diem khong nhat quan nam o thu tu xu ly:
+
+- JwtAuthenticationFilter can UserDetails de validate JWT.
+- Nhung filter lai validate JWT truoc khi load UserDetails.
+- Sau do con truyen null vao validateToken, lam sai hop dong cua JwtTokenProvider.
+
+Cach sua la lay username tu token truoc, load UserDetails, roi moi goi validateToken voi day du tham so. Neu token hop le, filter phai tao UsernamePasswordAuthenticationToken voi authorities cua userDetails va gan vao SecurityContextHolder. Khi do cac API duoc bao ve moi co the nhan dien nguoi dung da dang nhap va kiem tra quyen truy cap.
